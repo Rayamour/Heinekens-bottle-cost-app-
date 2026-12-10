@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dutch Beer Bottle Price Explorer</title>
+<meta name="claude:search" content="Interactive calculator for the production cost of Dutch beer bottles. Pick a bottle type and size in ml, see the price per bottle, then move gas, electricity and margin sliders to see how much each change moves the price. Looks like a cost calculator or what-if dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap">
+<style>
+:root{--bg:#eef2ec;--card:#fff;--ink:#13261c;--mute:#5d6e63;--line:#d5ddd3;--gas:#e08a1e;--el:#3b6ea5;--mat:#2f7a54;--fix:#8a8f7f;--mar:#a3402f;--co2:#7b6fb0;--tr:#9a6b3c;--up:#a3402f;--down:#2f7a54;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1a14;--card:#17261d;--ink:#e8f0e9;--mute:#9bb0a2;--line:#2b3d31;--gas:#f0a03a;--el:#6fa3dc;--mat:#52b585;--fix:#9aa08e;--mar:#e0705c;--up:#e0705c;--down:#52b585;--co2:#a99ee0;--tr:#c99663}}
+:root[data-theme="dark"]{--bg:#0f1a14;--card:#17261d;--ink:#e8f0e9;--mute:#9bb0a2;--line:#2b3d31;--gas:#f0a03a;--el:#6fa3dc;--mat:#52b585;--fix:#9aa08e;--mar:#e0705c;--up:#e0705c;--down:#52b585;--co2:#a99ee0;--tr:#c99663}
+html{color-scheme:light dark;scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Bricolage Grotesque",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4}
+main{max-width:980px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(26px,5vw,40px);font-weight:800;margin:0 0 4px;letter-spacing:-.02em}
+h2{font-size:18px;margin:0 0 14px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border-radius:18px;padding:20px;margin-bottom:16px;border:1px solid var(--line)}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:4px}
+select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--gas);outline-offset:2px}
+.hero{display:grid;grid-template-columns:110px 1fr;gap:20px;align-items:center}
+.bot{height:190px;display:flex;align-items:flex-end;justify-content:center}
+.bot svg{width:70px;transition:height .3s}
+.price{font-size:clamp(44px,9vw,72px);font-weight:800;letter-spacing:-.03em;line-height:1}
+.chg{font-size:18px;font-weight:600;margin-top:6px;min-height:26px}
+.up{color:var(--up)}.down{color:var(--down)}
+.specs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.specs span{background:var(--bg);border-radius:99px;padding:4px 12px;font-size:14px;color:var(--mute)}
+.note{font-size:14px;color:var(--mute);margin-top:8px}
+.sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px}
+.sl div.h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.pill{background:var(--bg);border-radius:10px;padding:2px 12px;font-weight:600;min-width:64px;text-align:center}
+input[type=range]{width:100%;accent-color:var(--gas)}
+.rng{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+button{font:inherit;font-weight:600;padding:8px 16px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.top h2{margin:0}
+.eff{width:100%;border-collapse:collapse}
+.eff td{padding:9px 0;border-bottom:1px solid var(--line)}
+.eff td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.eff tr:last-child td{border:0;font-size:18px;font-weight:800;padding-top:12px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px}
+.bars{margin-top:20px}
+.bn{font-size:14px;color:var(--mute);margin:10px 0 4px}
+.bar{display:flex;height:30px;border-radius:8px;overflow:hidden;background:var(--bg)}
+.bar i{display:block;height:100%;transition:width .25s;border-right:2px solid var(--card)}
+.leg{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:14px;color:var(--mute)}
+.xl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.xl span{font-size:14px;color:var(--mute)}
+#chat{max-height:380px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px}
+.m{padding:10px 14px;border-radius:14px;max-width:88%;white-space:pre-wrap;font-size:15px}
+.u{align-self:flex-end;background:var(--gas);color:#1b1305}
+.a{align-self:flex-start;background:var(--bg)}
+.cr{display:flex;gap:8px}.cr input{flex:1;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips button{font-size:14px;padding:6px 12px}
+button:disabled{opacity:.5;cursor:default}
+@media(max-width:520px){.hero{grid-template-columns:70px 1fr}.bot{height:150px}.bot svg{width:52px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Dutch beer bottle price explorer</h1>
+<p class="sub">Pick a bottle, see what it costs to make, then test what happens when energy prices or your margin change.</p>
+
+<section class="card" aria-label="Choose a bottle">
+<div class="pick">
+<div><label for="type">Bottle type</label><select id="type"></select></div>
+<div><label for="vol">Size (ml)</label><select id="vol"></select></div>
+<div id="varWrap" hidden><label for="variant">Glass weight</label><select id="variant"></select></div>
+<div><label for="col">Glass colour</label><select id="col"></select><div class="note" id="colHint" style="margin-top:6px"></div></div>
+</div>
+<div class="xl"><button id="xlBtn">Load data from my Excel file</button><input type="file" id="xlFile" accept=".xlsx,.xls" hidden><span id="xlSt">Data: built-in defaults. Load NL_Beer_Bottle_Excel_App.xlsx to use your own.</span></div>
+</section>
+
+<section class="card hero" aria-live="polite">
+<div class="bot"><svg id="svg" viewBox="0 0 70 190" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><path d="M27 0h16v8h-2v2h-12v-2h-2zM28 14h14v38c0 14 20 24 20 52v78a8 8 0 0 1-8 8h-38a8 8 0 0 1-8-8v-78c0-28 20-38 20-52z" fill="var(--mat)" opacity=".85"/><rect x="16" y="110" width="38" height="46" rx="4" fill="var(--card)" opacity=".8"/></svg></div>
+<div>
+<div id="name" class="note" style="margin:0 0 4px"></div>
+<div class="price" id="price"></div>
+<div class="chg" id="chg"></div>
+<div class="specs" id="specs"></div>
+<div class="note" id="bulk"></div>
+</div>
+</section>
+
+<section class="card">
+<div class="top"><h2>What if prices change?</h2><button id="reset">Reset baseline</button></div>
+<div class="sl">
+<div><div class="h"><label for="gas" style="margin:0">Gas price change</label><span class="pill" id="gasV">0%</span></div><input type="range" id="gas" min="-50" max="50" step="5" value="0"><div class="rng"><span>−50%</span><span>+50%</span></div></div>
+<div><div class="h"><label for="el" style="margin:0">Electricity change</label><span class="pill" id="elV">0%</span></div><input type="range" id="el" min="-50" max="50" step="5" value="0"><div class="rng"><span>−50%</span><span>+50%</span></div></div>
+<div><div class="h"><label for="mar" style="margin:0">Target gross margin</label><span class="pill" id="marV">0%</span></div><input type="range" id="mar" min="0" max="40" step="2" value="0"><div class="rng"><span>0%</span><span>40%</span></div></div>
+</div>
+<h2 style="margin:26px 0 14px">More factors</h2>
+<div class="sl" id="more"></div>
+</section>
+
+<section class="card">
+<h2>How much each change moves the price</h2>
+<table class="eff" id="eff"></table>
+<div class="bars">
+<div class="bn">Baseline</div><div class="bar" id="b0"></div>
+<div class="bn">With your changes</div><div class="bar" id="b1"></div>
+<div class="leg" id="leg"></div>
+</div>
+</section>
+<section class="card"><h2>Ask the assistant</h2>
+<div class="chips" id="chips"></div>
+<div id="chat" aria-live="polite"></div>
+<div class="cr"><input id="q" placeholder="Ask about the price, the data or what to change…" aria-label="Your question"><button id="send" disabled>Send</button></div>
+<div class="note" id="chatSt">Connecting the assistant…</div></section>
+<p class="note">Baseline uses 2025 Netherlands rates: gas €0.0624/kWh, electricity €0.1307/kWh, industrial price index 121.22. Baseline price is manufacturing cost with no margin. Price with margin = cost ÷ (1 − margin).</p>
+<p class="note">The “More factors” use illustrative assumptions, not data from your workbook: green glass is the baseline, amber costs about 5% more in raw materials and clear about 15% more; each 10 points of recycled glass cuts melting gas by about 2.5% and raw materials by about 5%; emissions are 0.202 kg CO₂ per kWh of gas plus 0.10 kg per kg of glass, with 30% of them paid for after free allowances, against a baseline of €70/t; the baseline reject rate is 5%; trucking costs €0.07 per tonne-km and is added after margin.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+var B=[
+{n:"330 ml Lightweight Longneck",t:"One-way",v:330,h:227,w:190,c:"26 mm crown cap"},
+{n:"330 ml Standard Longneck",t:"One-way",v:330,h:227,w:220,c:"26 mm crown cap"},
+{n:"300 ml Dutch BNR (Pijpje)",t:"Returnable",v:300,h:207,w:238,c:"26 mm crown cap"},
+{n:"450 ml Swing-Top (Beugel)",t:"Returnable",v:450,h:250,w:400,c:"Swing-top collar + bail"},
+{n:"750 ml Craft / Sharing",t:"One-way / Heavy",v:750,h:295,w:500,c:"29 mm crown / cork"}];
+var P={gas:.0624,el:.1307,ppi:121.2167,gi:2.25,ei:.45,m:.0875,f:.025,cg:.25,cm:.5,bc:.6,ce:.202,cp:.1,pd:.3,br:.05,tr:.00007};
+var BASEC="Green",LAST=null,SRC="built-in defaults";
+var COLS={Green:[1,"Baseline. Handles high recycled content and iron in the sand."],Amber:[1.05,"Needs added iron, sulphur and carbon: about 5% more raw material cost."],Clear:[1.15,"Needs low-iron sand and more soda ash: about 15% more raw material cost."]};
+var $=function(i){return document.getElementById(i)};
+var S={t:"One-way",v:330,w:190};
+var COL=[["Gas","--gas"],["Electricity","--el"],["Raw materials","--mat"],["CO₂","--co2"],["Fixed overhead","--fix"],["Transport","--tr"],["Margin","--mar"]];
+var SL=[["cu","Recycled glass share",30,95,5,60,function(v){return v+"%"}],["co2","CO₂ price change",-50,100,10,0,function(v){return(v>0?"+":v<0?"−":"")+"€"+Math.abs(v)+"/t"}],["rej","Reject rate",0,20,1,5,function(v){return v+"%"}],["km","Transport distance",0,500,25,0,function(v){return v+" km"}]];
+var pf=function(v){return(v>0?"+":v<0?"−":"")+Math.abs(v)+"%"};
+var eur=function(x,d){return"€"+x.toFixed(d==null?4:d)};
+var sg=function(x,d){return(x<0?"−":"+")+"€"+Math.abs(x).toFixed(d==null?4:d)};
+function uniq(a){return a.filter(function(x,i){return a.indexOf(x)===i})}
+function fill(sel,vals,cur,fmt){sel.innerHTML=vals.map(function(v){return'<option value="'+v+'"'+(v==cur?" selected":"")+'>'+fmt(v)+'</option>'}).join("")}
+function cur(){return B.filter(function(b){return b.t===S.t&&b.v===S.v})}
+function ensure(from){
+ if(!cur().length){
+  if(from==="t"){S.v=B.filter(function(b){return b.t===S.t})[0].v}
+  else{S.t=B.filter(function(b){return b.v===S.v})[0].t}
+ }
+ var m=cur();
+ if(!m.some(function(b){return b.w===S.w}))S.w=m[0].w;
+}
+function menus(){
+ fill($("type"),uniq(B.map(function(b){return b.t})),S.t,function(x){return x});
+ fill($("vol"),uniq(B.map(function(b){return b.v})).sort(function(a,b){return a-b}),S.v,function(x){return x+" ml"});
+ var m=cur();
+ $("varWrap").hidden=m.length<2;
+ fill($("variant"),m.map(function(b){return b.w}),S.w,function(x){return x+" g"+(x===Math.min.apply(null,m.map(function(b){return b.w}))?" (lightweight)":" (standard)")});
+}
+function calc(b,s){
+ var kg=b.w/1000,gf=1-P.cg*(s.cu-P.bc),mf=COLS[s.col][0]*(1-P.cm*(s.cu-P.bc)),rm=(1-P.br)/(1-s.rej);
+ var o={gas:kg*P.gi*P.gas*(1+s.g)*gf*rm,el:kg*P.ei*P.el*(1+s.e)*rm,mat:kg*P.m*P.ppi/100*mf*rm,fx:P.f*rm};
+ o.co2=kg*(P.gi*gf*P.ce+P.cp)/1000*s.co2*P.pd*rm;
+ var prod=o.gas+o.el+o.mat+o.co2+o.fx;
+ o.mar=prod/(1-s.mg)-prod;o.tr=kg*s.km*P.tr;
+ o.price=prod+o.mar+o.tr;return o;
+}
+function bar(el,c,max){
+ var p=[c.gas,c.el,c.mat,c.co2,c.fx,c.tr,c.mar];
+ el.innerHTML=p.map(function(x,i){return'<i title="'+COL[i][0]+' '+eur(x)+'" style="width:'+(Math.max(x,0)/max*100)+'%;background:var('+COL[i][1]+')"></i>'}).join("");
+}
+function vals(){
+ return{g:+$("gas").value/100,e:+$("el").value/100,mg:+$("mar").value/100,col:$("col").value,cu:+$("cu").value/100,co2:+$("co2").value,rej:+$("rej").value/100,km:+$("km").value};
+}
+function render(){
+ var b=B.filter(function(x){return x.t===S.t&&x.v===S.v&&x.w===S.w})[0];
+ var s=vals();
+ $("gasV").textContent=pf(s.g*100);$("elV").textContent=pf(s.e*100);$("marV").textContent=s.mg*100+"%";
+ SL.forEach(function(d){$(d[0]+"V").textContent=d[6](+$(d[0]).value)});
+ $("colHint").textContent=COLS[s.col][1];
+ var N={g:0,e:0,col:BASEC,cu:P.bc,co2:0,rej:P.br,km:0,mg:0};
+ var a=calc(b,N),c=calc(b,s);
+ var d=c.price-a.price,pc=d/a.price*100;
+ $("name").textContent=b.n+" · "+s.col+" glass";
+ $("price").textContent=eur(c.price);
+ var ch=$("chg");
+ if(Math.abs(d)<1e-9){ch.textContent="Baseline price per bottle";ch.className="chg"}
+ else{ch.textContent=sg(d)+" ("+(pc>0?"+":"−")+Math.abs(pc).toFixed(1)+"%) vs baseline "+eur(a.price);ch.className="chg "+(d>0?"up":"down")}
+ $("specs").innerHTML=[b.t,b.v+" ml",b.h+" mm tall",b.w+" g glass",b.c].map(function(x){return"<span>"+x+"</span>"}).join("");
+ $("bulk").textContent="Per 10,000 bottles: "+eur(c.price*1e4,0)+(Math.abs(d)>1e-9?" ("+sg(d*1e4,0)+" vs baseline)":"");
+ $("svg").style.height=(b.h/295*190)+"px";
+ var steps=[["g","Gas price "+pf(s.g*100),"--gas"],["e","Electricity "+pf(s.e*100),"--el"],["col","Glass colour: "+s.col,"--mat"],["cu","Recycled glass "+Math.round(s.cu*100)+"%","--mat"],["co2","CO₂ price "+SL[1][6](s.co2),"--co2"],["rej","Reject rate "+Math.round(s.rej*100)+"%","--fix"],["km","Transport "+s.km+" km","--tr"],["mg","Margin "+Math.round(s.mg*100)+"%","--mar"]];
+ var st=JSON.parse(JSON.stringify(N)),prev=a.price,rows="",ef=[];
+ steps.forEach(function(x){
+  st[x[0]]=s[x[0]];var p=calc(b,st).price,e=p-prev;prev=p;if(Math.abs(e)>1e-9)ef.push(x[1]+" "+sg(e));
+  if(Math.abs(e)>1e-9)rows+='<tr><td><span class="dot" style="background:var('+x[2]+')"></span>'+x[1]+'</td><td class="'+(e>0?"up":"down")+'">'+sg(e)+'</td></tr>';
+ });
+ LAST={b:b,s:s,a:a,c:c,ef:ef};
+ if(!rows)rows='<tr><td colspan="2" style="color:var(--mute)">Move a slider or change the glass colour to see its effect.</td></tr>';
+ $("eff").innerHTML=rows+'<tr><td>Total change in price</td><td class="'+(Math.abs(d)<1e-9?"":d>0?"up":"down")+'">'+(Math.abs(d)<1e-9?eur(0):sg(d))+'</td></tr>';
+ var max=Math.max(a.price,c.price)*1.02;
+ bar($("b0"),a,max);bar($("b1"),c,max);
+ $("leg").innerHTML=COL.map(function(x){return'<span><span class="dot" style="background:var('+x[1]+')"></span>'+x[0]+'</span>'}).join("");
+}
+$("more").innerHTML=SL.map(function(d){return'<div><div class="h"><label for="'+d[0]+'" style="margin:0">'+d[1]+'</label><span class="pill" id="'+d[0]+'V"></span></div><input type="range" id="'+d[0]+'" min="'+d[2]+'" max="'+d[3]+'" step="'+d[4]+'" value="'+d[5]+'"><div class="rng"><span>'+d[6](d[2])+'</span><span>'+d[6](d[3])+'</span></div></div>'}).join("");
+function fillCol(){fill($("col"),Object.keys(COLS),BASEC,function(x){return x+(x===BASEC?" (baseline)":"")})}
+fillCol();
+$("type").onchange=function(){S.t=this.value;ensure("t");menus();render()};
+$("vol").onchange=function(){S.v=+this.value;ensure("v");menus();render()};
+$("variant").onchange=function(){S.w=+this.value;render()};
+$("col").onchange=render;
+["gas","el","mar"].concat(SL.map(function(d){return d[0]})).forEach(function(i){$(i).oninput=render});
+$("reset").onclick=function(){["gas","el","mar"].forEach(function(i){$(i).value=0});SL.forEach(function(d){$(d[0]).value=d[5]});$("col").value=BASEC;render()};
+menus();render();
+function num(v,d){v=parseFloat(v);return isNaN(v)?d:v}
+function loadExcel(f){
+ var st=$("xlSt"),rd=new FileReader();
+ rd.onload=function(){try{
+  var wb=XLSX.read(rd.result,{type:"array"}),sh=wb.Sheets;
+  if(!sh.Bottles)throw new Error("no sheet called Bottles");
+  var nb=XLSX.utils.sheet_to_json(sh.Bottles).filter(function(r){return r.Bottle_Format&&r.Weight_g}).map(function(r){return{n:String(r.Bottle_Format),t:String(r.Bottle_Type),v:num(r.Volume_ml,0),h:num(r.Height_mm,0),w:num(r.Weight_g,0),c:String(r.Closure_Type||"")}});
+  if(!nb.length)throw new Error("the Bottles sheet has no rows");
+  var np={};
+  if(sh.Model_Parameters)XLSX.utils.sheet_to_json(sh.Model_Parameters).forEach(function(r){np[r.Parameter]=r.Value});
+  var M={NL_Gas_Price:"gas",NL_Elec_Price:"el",NL_Industry_PPI:"ppi",Gas_Intensity_kWh_kg:"gi",Elec_Intensity_kWh_kg:"ei",Material_Coeff_EUR_kg:"m",Fixed_Overhead_EUR:"f",Cullet_Gas_Sensitivity:"cg",Cullet_Material_Sensitivity:"cm",Base_Recycled_Glass:"bc",CO2_Per_kWh_Gas:"ce",CO2_Process_Per_kg:"cp",CO2_Paid_Share:"pd",Base_Reject_Rate:"br",Truck_Rate_EUR_kg_km:"tr"};
+  Object.keys(M).forEach(function(k){if(np[k]!==undefined)P[M[k]]=num(np[k],P[M[k]])});
+  if(sh.GlassColour){var nc={},first=null;XLSX.utils.sheet_to_json(sh.GlassColour).forEach(function(r){if(r.Colour){nc[r.Colour]=[num(r.Raw_Material_Multiplier,1),String(r.Note||"")];if(!first)first=r.Colour}});if(first){COLS=nc;BASEC=first}}
+  B=nb;S={t:B[0].t,v:B[0].v,w:B[0].w};
+  SL[0][5]=Math.round(P.bc*100);SL[2][5]=Math.round(P.br*100);
+  $("cu").value=SL[0][5];$("rej").value=SL[2][5];
+  fillCol();menus();render();SRC=f.name;
+  st.textContent="Data loaded from "+f.name+": "+B.length+" bottles. It stays in your browser only.";
+ }catch(e){st.textContent="Could not read that file: "+e.message+". Use NL_Beer_Bottle_Excel_App.xlsx (sheets Bottles, GlassColour, Model_Parameters)."}};
+ rd.readAsArrayBuffer(f);
+}
+$("xlBtn").onclick=function(){$("xlFile").click()};
+$("xlFile").onchange=function(){if(this.files[0])loadExcel(this.files[0]);this.value=""};
+/* ---- assistant ---- */
+var SMP=null,hist=[];
+function context(){
+ var L=LAST,b=L.b,s=L.s;
+ return "DATA SOURCE: "+SRC+"\nSELECTED BOTTLE: "+b.n+" ("+b.t+", "+b.v+" ml, "+b.h+" mm, "+b.w+" g glass, "+b.c+")\n"+
+ "SETTINGS: gas "+pf(s.g*100)+", electricity "+pf(s.e*100)+", margin "+Math.round(s.mg*100)+"%, glass colour "+s.col+", recycled glass "+Math.round(s.cu*100)+"%, CO2 change "+s.co2+" EUR/t, reject rate "+Math.round(s.rej*100)+"%, transport "+s.km+" km\n"+
+ "BASELINE PRICE (no margin, no changes): "+eur(L.a.price)+"\nCURRENT PRICE: "+eur(L.c.price)+"\n"+
+ "COST PARTS NOW (EUR/bottle): gas "+eur(L.c.gas)+", electricity "+eur(L.c.el)+", materials "+eur(L.c.mat)+", CO2 "+eur(L.c.co2)+", fixed "+eur(L.c.fx)+", transport "+eur(L.c.tr)+", margin "+eur(L.c.mar)+"\n"+
+ "EFFECT OF EACH CHANGE: "+(L.ef.length?L.ef.join("; "):"none")+"\n"+
+ "ALL BOTTLES: "+B.map(function(x){var q=calc(x,N0());return x.n+" "+x.t+" "+x.w+" g baseline "+eur(q.price)}).join("; ")+"\n"+
+ "RATES: gas "+P.gas+" EUR/kWh, electricity "+P.el+" EUR/kWh, price index "+P.ppi+", gas "+P.gi+" kWh/kg glass, electricity "+P.ei+" kWh/kg, overhead "+P.f+" EUR/bottle. Recycled glass, CO2, reject, transport and colour effects are illustrative assumptions.";
+}
+function N0(){return{g:0,e:0,col:BASEC,cu:P.bc,co2:0,rej:P.br,km:0,mg:0}}
+function add(cls,t){var d=document.createElement("div");d.className="m "+cls;d.textContent=t;$("chat").appendChild(d);$("chat").scrollTop=1e9;return d}
+async function ask(text){
+ if(!SMP||!text)return;
+ $("send").disabled=true;$("q").value="";add("u",text);var bot=add("a","…");
+ var instr="You are the assistant inside a Dutch beer bottle cost calculator. Answer using only the DATA below. Use euros per bottle, keep answers short and plain, say clearly when something is an assumption, and never invent numbers. If the question needs data you do not have, say so.\n\nDATA\n"+context();
+ var msgs=[{role:"user",content:instr},{role:"assistant",content:"Understood. Ask me anything about this data."}].concat(hist,[{role:"user",content:text}]);
+ try{
+  var r=await SMP(msgs,{cache:false,onText:function(o){bot.textContent=o.text;$("chat").scrollTop=1e9}});
+  bot.textContent=r.text;hist.push({role:"user",content:text},{role:"assistant",content:r.text});if(hist.length>12)hist=hist.slice(-12);
+ }catch(e){bot.textContent=e&&e.code==="not_granted"?"The assistant needs your permission to run. Reload the page and allow it.":e&&e.code==="rate_limited"?"Too many questions at once. Wait a moment and try again.":"The assistant could not answer. Please try again."}
+ $("send").disabled=false;
+}
+$("send").onclick=function(){ask($("q").value.trim())};
+$("q").onkeydown=function(e){if(e.key==="Enter")ask(this.value.trim())};
+["What drives the price of this bottle most?","How could I lower this price by 5%?","Compare all five bottles at baseline","Explain the effect of my current settings"].forEach(function(t){var b=document.createElement("button");b.textContent=t;b.onclick=function(){ask(t)};$("chips").appendChild(b)});
+(async function(){
+ try{if(window.claude&&claude.use)SMP=await claude.use("sample")}catch(e){}
+ if(SMP){$("send").disabled=false;$("chatSt").textContent="Answers are written by Claude from the numbers on this page. Check important figures against the tables above."}
+ else{$("chatSt").textContent="The assistant is not available in this view. Open the page in Claude to use it."}
+})();
+</script>
+</body>
+</html>
